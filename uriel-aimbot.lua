@@ -1,320 +1,492 @@
--- URIEL XIT AIMBOT - GitHub Version
-local Players,RIS,UIS=game:GetService("Players"),game:GetService("RunService"),game:GetService("UserInputService")
-local LP=Players.LocalPlayer
-local Cam=workspace.CurrentCamera
-local Enabled,MaxDist,FOV,Smooth=false,300,150,0.2
-local TeamCheck,ESP,ESPRGB,PanelVis=false,true,true,true
-local hue,espHue,spd=0,0,0.5
-local highlights={}
-local scr=Instance.new("ScreenGui")
-scr.Name="UrielXitAimbot"
-scr.ResetOnSpawn=false
-scr.IgnoreGuiInset=true
-scr.Parent=LP:WaitForChild("PlayerGui")
-local fov=Instance.new("Frame")
-fov.Size=UDim2.new(0,FOV*2,0,FOV*2)
-fov.AnchorPoint=Vector2.new(0.5,0.5)
-fov.Position=UDim2.new(0.5,0,0.5,0)
-fov.BackgroundTransparency=1
-fov.Parent=scr
-local fovSt=Instance.new("UIStroke")
-fovSt.Thickness=2
-fovSt.Color=Color3.fromHSV(hue,1,1)
-fovSt.Transparency=0.5
-fovSt.Parent=fov
-Instance.new("UICorner",fov).CornerRadius=UDim.new(1,0)
-local pnl=Instance.new("Frame")
-pnl.Size=UDim2.new(0,300,0,270)
-pnl.Position=UDim2.new(0,20,0,20)
-pnl.BackgroundColor3=Color3.fromRGB(18,18,24)
-pnl.Active=true
-pnl.Draggable=true
-pnl.Parent=scr
-Instance.new("UICorner",pnl).CornerRadius=UDim.new(0,12)
-local pnlSt=Instance.new("UIStroke",pnl)
-pnlSt.Color=Color3.fromRGB(40,40,50)
-local sh=Instance.new("ImageLabel",pnl)
-sh.Size=UDim2.new(1,20,1,20)
-sh.Position=UDim2.new(0,-10,0,-10)
-sh.BackgroundTransparency=1
-sh.Image="rbxassetid://1316045217"
-sh.ImageColor3=Color3.fromRGB(0,0,0)
-sh.ImageTransparency=0.8
-local tit=Instance.new("TextLabel",pnl)
-tit.Size=UDim2.new(1,0,0,32)
-tit.BackgroundTransparency=1
-tit.Text="URIEL XIT"
-tit.TextColor3=Color3.fromRGB(255,215,0)
-tit.Font=Enum.Font.GothamBlack
-tit.TextSize=22
-local div=Instance.new("Frame",pnl)
-div.Size=UDim2.new(0.9,0,0,1)
-div.Position=UDim2.new(0.05,0,0,30)
-div.BackgroundColor3=Color3.fromRGB(255,215,0)
-local mainBtn=Instance.new("TextButton",pnl)
-mainBtn.Size=UDim2.new(0.9,0,0,36)
-mainBtn.Position=UDim2.new(0.05,0,0,38)
-mainBtn.BackgroundColor3=Color3.fromRGB(35,35,45)
-mainBtn.Text="Aimbot: OFF (Segure RMB)"
-mainBtn.TextColor3=Color3.fromRGB(220,220,220)
-mainBtn.Font=Enum.Font.GothamMedium
-mainBtn.TextSize=14
-Instance.new("UICorner",mainBtn).CornerRadius=UDim.new(0,8)
-local mainSt=Instance.new("UIStroke",mainBtn)
-mainSt.Color=Color3.fromRGB(70,70,85)
-local function mkInp(y,txt,val)
-	local l=Instance.new("TextLabel",pnl)
-	l.Size=UDim2.new(0.5,-10,0,24)
-	l.Position=UDim2.new(0.05,0,0,y)
-	l.BackgroundTransparency=1
-	l.Text=txt
-	l.TextColor3=Color3.fromRGB(200,200,210)
-	l.Font=Enum.Font.Gotham
-	l.TextSize=14
-	l.TextXAlignment=Enum.TextXAlignment.Left
-	local b=Instance.new("TextBox",pnl)
-	b.Size=UDim2.new(0.4,0,0,24)
-	b.Position=UDim2.new(0.55,0,0,y)
-	b.Text=tostring(val)
-	b.BackgroundColor3=Color3.fromRGB(25,25,35)
-	b.TextColor3=Color3.fromRGB(220,220,230)
-	b.Font=Enum.Font.Gotham
-	b.TextSize=14
-	Instance.new("UICorner",b).CornerRadius=UDim.new(0,6)
-	local bs=Instance.new("UIStroke",b)
-	bs.Color=Color3.fromRGB(60,60,75)
-	return b
+-- URIEL XIT AIMBOT - Versão Corrigida (Só mira quando segura RMB)
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+
+local Cam = workspace.CurrentCamera
+local Enabled = false  -- Botão ON/OFF geral
+local MaxDistance = 300
+local FOVRadius = 150
+local Smoothness = 0.2
+local TeamCheck = false
+local ESPEnabled = true
+local ESPRGBEnabled = true
+local PanelVisible = true
+local IsHoldingRMB = false
+local HoldToAim = true  -- IMPORTANTE: Só mira quando segura RMB
+
+-- Variáveis RGB
+local hue = 0
+local espHue = 0
+local rgbSpeed = 0.5
+local highlights = {}
+
+-- Interface
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "UrielXitUI"
+screenGui.ResetOnSpawn = false
+screenGui.IgnoreGuiInset = true
+screenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+-- FOV Circle
+local fovCircle = Instance.new("Frame")
+fovCircle.Size = UDim2.new(0, FOVRadius*2, 0, FOVRadius*2)
+fovCircle.AnchorPoint = Vector2.new(0.5, 0.5)
+fovCircle.Position = UDim2.new(0.5, 0, 0.5, 0)
+fovCircle.BackgroundTransparency = 1
+fovCircle.Parent = screenGui
+
+local circleStroke = Instance.new("UIStroke")
+circleStroke.Thickness = 2
+circleStroke.Color = Color3.fromHSV(hue, 1, 1)
+circleStroke.Transparency = 0.5
+circleStroke.Parent = fovCircle
+Instance.new("UICorner", fovCircle).CornerRadius = UDim.new(1, 0)
+
+-- Painel Principal
+local panel = Instance.new("Frame")
+panel.Size = UDim2.new(0, 300, 0, 270)
+panel.Position = UDim2.new(0, 20, 0, 20)
+panel.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
+panel.BackgroundTransparency = 0.05
+panel.Active = true
+panel.Draggable = true
+panel.Parent = screenGui
+Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 12)
+
+local panelStroke = Instance.new("UIStroke")
+panelStroke.Thickness = 2
+panelStroke.Color = Color3.fromRGB(40, 40, 50)
+panelStroke.Parent = panel
+
+-- Sombra
+local shadow = Instance.new("ImageLabel")
+shadow.Size = UDim2.new(1, 20, 1, 20)
+shadow.Position = UDim2.new(0, -10, 0, -10)
+shadow.BackgroundTransparency = 1
+shadow.Image = "rbxassetid://1316045217"
+shadow.ImageColor3 = Color3.fromRGB(0, 0, 0)
+shadow.ImageTransparency = 0.8
+shadow.ScaleType = Enum.ScaleType.Slice
+shadow.SliceCenter = Rect.new(10, 10, 118, 118)
+shadow.Parent = panel
+
+-- Título
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 32)
+title.BackgroundTransparency = 1
+title.Text = "URIEL XIT"
+title.TextColor3 = Color3.fromRGB(255, 215, 0)
+title.Font = Enum.Font.GothamBlack
+title.TextSize = 22
+title.TextStrokeTransparency = 0.7
+title.Parent = panel
+
+-- Divisor
+local divider = Instance.new("Frame")
+divider.Size = UDim2.new(0.9, 0, 0, 1)
+divider.Position = UDim2.new(0.05, 0, 0, 30)
+divider.BackgroundColor3 = Color3.fromRGB(255, 215, 0)
+divider.BorderSizePixel = 0
+divider.Parent = panel
+
+-- Botão Principal (AGORA É SÓ LIGAR/DESLIGAR O SISTEMA)
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Size = UDim2.new(0.9, 0, 0, 36)
+toggleBtn.Position = UDim2.new(0.05, 0, 0, 38)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+toggleBtn.Text = "Sistema: OFF (Liga/Desliga Tudo)"
+toggleBtn.TextColor3 = Color3.fromRGB(220, 220, 220)
+toggleBtn.Font = Enum.Font.GothamMedium
+toggleBtn.TextSize = 14
+toggleBtn.Parent = panel
+Instance.new("UICorner", toggleBtn).CornerRadius = UDim.new(0, 8)
+
+local toggleStroke = Instance.new("UIStroke")
+toggleStroke.Thickness = 1.5
+toggleStroke.Color = Color3.fromRGB(70, 70, 85)
+toggleStroke.Parent = toggleBtn
+
+-- Funções auxiliares
+local function CreateInput(y, text, value)
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(0.5, -10, 0, 24)
+    label.Position = UDim2.new(0.05, 0, 0, y)
+    label.BackgroundTransparency = 1
+    label.Text = text
+    label.TextColor3 = Color3.fromRGB(200, 200, 210)
+    label.Font = Enum.Font.Gotham
+    label.TextSize = 14
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = panel
+    
+    local box = Instance.new("TextBox")
+    box.Size = UDim2.new(0.4, 0, 0, 24)
+    box.Position = UDim2.new(0.55, 0, 0, y)
+    box.Text = tostring(value)
+    box.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+    box.TextColor3 = Color3.fromRGB(220, 220, 230)
+    box.Font = Enum.Font.Gotham
+    box.TextSize = 14
+    box.Parent = panel
+    Instance.new("UICorner", box).CornerRadius = UDim.new(0, 6)
+    
+    local boxStroke = Instance.new("UIStroke")
+    boxStroke.Thickness = 1
+    boxStroke.Color = Color3.fromRGB(60, 60, 75)
+    boxStroke.Parent = box
+    
+    return box
 end
-local function mkBtn(y,txt,on,esp,rgb)
-	local b=Instance.new("TextButton",pnl)
-	b.Size=UDim2.new(0.9,0,0,28)
-	b.Position=UDim2.new(0.05,0,0,y)
-	b.BackgroundColor3=on and (rgb and Color3.fromRGB(100,0,100) or Color3.fromRGB(0,80,0)) or Color3.fromRGB(35,35,45)
-	b.Text=txt..(on and ": ON" or ": OFF")
-	b.TextColor3=esp and Color3.fromRGB(255,255,200) or Color3.fromRGB(220,220,220)
-	b.Font=Enum.Font.Gotham
-	b.TextSize=14
-	Instance.new("UICorner",b).CornerRadius=UDim.new(0,6)
-	local bs=Instance.new("UIStroke",b)
-	bs.Color=on and (rgb and Color3.fromRGB(255,0,255) or Color3.fromRGB(0,180,0)) or Color3.fromRGB(70,70,85)
-	b.MouseEnter:Connect(function()b.BackgroundColor3=Color3.fromRGB(45,45,55)end)
-	b.MouseLeave:Connect(function()b.BackgroundColor3=on and (rgb and Color3.fromRGB(100,0,100) or Color3.fromRGB(0,80,0)) or Color3.fromRGB(35,35,45)end)
-	return b,bs
+
+local function CreateToggle(y, text, initialState, isESP, isRGB)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0.9, 0, 0, 28)
+    btn.Position = UDim2.new(0.05, 0, 0, y)
+    btn.BackgroundColor3 = initialState and (isRGB and Color3.fromRGB(100, 0, 100) or Color3.fromRGB(0, 80, 0)) or Color3.fromRGB(35, 35, 45)
+    btn.Text = text .. (initialState and ": ON" or ": OFF")
+    btn.TextColor3 = isESP and Color3.fromRGB(255, 255, 200) or Color3.fromRGB(220, 220, 220)
+    btn.Font = Enum.Font.Gotham
+    btn.TextSize = 14
+    btn.Parent = panel
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+    
+    local btnStroke = Instance.new("UIStroke")
+    btnStroke.Thickness = 1
+    btnStroke.Color = initialState and (isRGB and Color3.fromRGB(255, 0, 255) or Color3.fromRGB(0, 180, 0)) or Color3.fromRGB(70, 70, 85)
+    btnStroke.Parent = btn
+    
+    btn.MouseEnter:Connect(function()
+        btn.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+    end)
+    
+    btn.MouseLeave:Connect(function()
+        btn.BackgroundColor3 = initialState and (isRGB and Color3.fromRGB(100, 0, 100) or Color3.fromRGB(0, 80, 0)) or Color3.fromRGB(35, 35, 45)
+    end)
+    
+    return btn, btnStroke
 end
-local fovInp=mkInp(85,"FOV:",FOV)
-local distInp=mkInp(115,"Distância:",MaxDist)
-local teamBtn,teamSt=mkBtn(150,"Team Check",TeamCheck,false,false)
-local espBtn,espSt=mkBtn(185,"ESP Branco",ESP,true,false)
-local rgbBtn,rgbSt=mkBtn(220,"ESP RGB",ESPRGB,true,true)
-local function getHead(ch)
-	if not ch then return end
-	return ch:FindFirstChild("Head")or ch:FindFirstChild("UpperTorso")or ch:FindFirstChild("HumanoidRootPart")
+
+-- Inputs
+local fovInput = CreateInput(85, "FOV:", FOVRadius)
+local distInput = CreateInput(115, "Distância:", MaxDistance)
+
+-- Botões Toggle
+local teamBtn, teamStroke = CreateToggle(150, "Team Check", TeamCheck, false, false)
+local espBtn, espStroke = CreateToggle(185, "ESP Branco", ESPEnabled, true, false)
+local rgbBtn, rgbStroke = CreateToggle(220, "ESP RGB", ESPRGBEnabled, true, true)
+
+-- Sistema de Aimbot
+local function GetHead(char)
+    if not char then return nil end
+    return char:FindFirstChild("Head") or char:FindFirstChild("UpperTorso") or char:FindFirstChild("HumanoidRootPart")
 end
-local function validTarget(pl)
-	if not pl or pl==LP then return false end
-	local ch=pl.Character
-	if not ch then return false end
-	local hm=ch:FindFirstChildOfClass("Humanoid")
-	if not hm or hm.Health<=0 then return false end
-	local hd=getHead(ch)
-	if not hd then return false end
-	if not Cam then return false end
-	if(hd.Position-Cam.CFrame.Position).Magnitude>MaxDist then return false end
-	if TeamCheck and LP.Team and pl.Team and LP.Team==pl.Team then return false end
-	return true
+
+local function IsValidTarget(player)
+    if not player or player == LocalPlayer then return false end
+    local char = player.Character
+    if not char then return false end
+    local humanoid = char:FindFirstChildOfClass("Humanoid")
+    if not humanoid or humanoid.Health <= 0 then return false end
+    local head = GetHead(char)
+    if not head then return false end
+    if not Cam then return false end
+    local distance = (head.Position - Cam.CFrame.Position).Magnitude
+    if distance > MaxDistance then return false end
+    if TeamCheck and LocalPlayer.Team and player.Team and LocalPlayer.Team == player.Team then return false end
+    return true
 end
-local function getTarget()
-	if not Cam then return end
-	local cen=Vector2.new(Cam.ViewportSize.X/2,Cam.ViewportSize.Y/2)
-	local best,bestMag=nil,math.huge
-	for _,pl in pairs(Players:GetPlayers())do
-		if validTarget(pl)then
-			local hd=getHead(pl.Character)
-			if hd then
-				local pos,vis=Cam:WorldToViewportPoint(hd.Position)
-				if vis then
-					local mag=(Vector2.new(pos.X,pos.Y)-cen).Magnitude
-					if mag<bestMag and mag<=FOV then
-						best,bestMag=pl,mag
-					end
-				end
-			end
-		end
-	end
-	return best
+
+local function GetClosestTarget()
+    if not Cam then return nil end
+    local center = Vector2.new(Cam.ViewportSize.X / 2, Cam.ViewportSize.Y / 2)
+    local bestTarget, bestDistance = nil, math.huge
+    
+    for _, player in ipairs(Players:GetPlayers()) do
+        if IsValidTarget(player) then
+            local head = GetHead(player.Character)
+            if head then
+                local screenPos, visible = Cam:WorldToViewportPoint(head.Position)
+                if visible then
+                    local distance = (Vector2.new(screenPos.X, screenPos.Y) - center).Magnitude
+                    if distance < bestDistance and distance <= FOVRadius then
+                        bestTarget, bestDistance = player, distance
+                    end
+                end
+            end
+        end
+    end
+    
+    return bestTarget
 end
-local function aim(tg,inst)
-	if not Cam or not tg or not tg.Character then return end
-	local hd=getHead(tg.Character)
-	if not hd then return end
-	local look=CFrame.new(Cam.CFrame.Position,hd.Position)
-	if inst then Cam.CFrame=look else Cam.CFrame=Cam.CFrame:Lerp(look,math.clamp(Smooth,0,1))end
+
+local function AimAt(target, instant)
+    if not Cam or not target or not target.Character then return end
+    local head = GetHead(target.Character)
+    if not head then return end
+    local look = CFrame.new(Cam.CFrame.Position, head.Position)
+    if instant then
+        Cam.CFrame = look
+    else
+        Cam.CFrame = Cam.CFrame:Lerp(look, math.clamp(Smoothness, 0, 1))
+    end
 end
-local function mkHL(pl,ch)
-	if not ch or not ESP then return end
-	if highlights[pl]then pcall(function()highlights[pl]:Destroy()end)end
-	local hl=Instance.new("Highlight")
-	hl.Name="UrielHL"
-	hl.Adornee=ch
-	if ESPRGB then
-		local clr=Color3.fromHSV(espHue,1,1)
-		hl.FillColor,hl.OutlineColor=clr,clr
-	else
-		hl.FillColor,hl.OutlineColor=Color3.fromRGB(255,255,255),Color3.fromRGB(200,200,200)
-	end
-	hl.FillTransparency,hl.OutlineTransparency=0.7,0.4
-	hl.Parent=ch
-	highlights[pl]=hl
+
+-- Sistema ESP
+local function CreateHighlight(player, character)
+    if not character or not ESPEnabled then return end
+    if highlights[player] then
+        pcall(function() highlights[player]:Destroy() end)
+    end
+    
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "UrielESP"
+    highlight.Adornee = character
+    
+    if ESPRGBEnabled then
+        local color = Color3.fromHSV(espHue, 1, 1)
+        highlight.FillColor = color
+        highlight.OutlineColor = color
+    else
+        highlight.FillColor = Color3.fromRGB(255, 255, 255)
+        highlight.OutlineColor = Color3.fromRGB(200, 200, 200)
+    end
+    
+    highlight.FillTransparency = 0.7
+    highlight.OutlineTransparency = 0.4
+    highlight.Parent = character
+    highlights[player] = highlight
 end
-local function rmHL(pl)
-	local h=highlights[pl]
-	if h then pcall(function()h:Destroy()end)end
-	highlights[pl]=nil
+
+local function RemoveHighlight(player)
+    local highlight = highlights[player]
+    if highlight then pcall(function() highlight:Destroy() end) end
+    highlights[player] = nil
 end
-local function setupESP(pl)
-	pl.CharacterAdded:Connect(function(ch)
-		task.wait(0.1)
-		if ESP then mkHL(pl,ch)end
-	end)
+
+local function SetupESP(player)
+    player.CharacterAdded:Connect(function(character)
+        task.wait(0.1)
+        if ESPEnabled then
+            CreateHighlight(player, character)
+        end
+    end)
 end
-for _,p in pairs(Players:GetPlayers())do
-	if p~=LP then setupESP(p)end
+
+for _, player in ipairs(Players:GetPlayers()) do
+    if player ~= LocalPlayer then
+        SetupESP(player)
+    end
 end
-Players.PlayerAdded:Connect(function(p)if p~=LP then setupESP(p)end end)
-local function allESP(on)
-	if on then
-		for _,p in pairs(Players:GetPlayers())do
-			if p~=LP and p.Character then mkHL(p,p.Character)end
-		end
-	else
-		for pl,h in pairs(highlights)do
-			if h then pcall(function()h:Destroy()end)end
-		end
-		highlights={}
-	end
-end
-local function updESP()
-	if ESP and ESPRGB then
-		for pl,hl in pairs(highlights)do
-			if hl and hl:IsDescendantOf(game)then
-				local clr=Color3.fromHSV(espHue,1,1)
-				hl.FillColor,hl.OutlineColor=clr,clr
-			end
-		end
-	end
-end
-local rmb=false
-UIS.InputBegan:Connect(function(inp,gp)
-	if gp then return end
-	if inp.UserInputType==Enum.UserInputType.MouseButton2 then rmb=true end
-	if inp.KeyCode==Enum.KeyCode.F1 then
-		PanelVis=not PanelVis
-		pnl.Visible=PanelVis
-		sh.Visible=PanelVis
-	end
+
+Players.PlayerAdded:Connect(function(player)
+    if player ~= LocalPlayer then
+        SetupESP(player)
+    end
 end)
-UIS.InputEnded:Connect(function(inp,gp)
-	if inp.UserInputType==Enum.UserInputType.MouseButton2 then rmb=false end
+
+local function EnableAllESP()
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character then
+            CreateHighlight(player, player.Character)
+        end
+    end
+end
+
+local function DisableAllESP()
+    for player, highlight in pairs(highlights) do
+        if highlight then pcall(function() highlight:Destroy() end) end
+    end
+    highlights = {}
+end
+
+local function UpdateESPColors()
+    if ESPEnabled and ESPRGBEnabled then
+        for player, highlight in pairs(highlights) do
+            if highlight and highlight:IsDescendantOf(game) then
+                local color = Color3.fromHSV(espHue, 1, 1)
+                highlight.FillColor = color
+                highlight.OutlineColor = color
+            end
+        end
+    end
+end
+
+-- Input Handlers - CORREÇÃO AQUI
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    
+    if input.UserInputType == Enum.UserInputType.MouseButton2 then
+        IsHoldingRMB = true
+    end
+    
+    if input.KeyCode == Enum.KeyCode.F1 then
+        PanelVisible = not PanelVisible
+        panel.Visible = PanelVisible
+        shadow.Visible = PanelVisible
+    end
 end)
-mainBtn.MouseButton1Click:Connect(function()
-	Enabled=not Enabled
-	mainBtn.Text=Enabled and "Aimbot: ON (Segure RMB)" or "Aimbot: OFF (Segure RMB)"
-	mainBtn.BackgroundColor3=Enabled and Color3.fromRGB(0,100,0)or Color3.fromRGB(35,35,45)
-	mainSt.Color=Enabled and Color3.fromRGB(0,180,0)or Color3.fromRGB(70,70,85)
-	mainBtn.BackgroundColor3=Color3.fromRGB(45,45,55)
-	task.wait(0.1)
-	mainBtn.BackgroundColor3=Enabled and Color3.fromRGB(0,100,0)or Color3.fromRGB(35,35,45)
+
+UserInputService.InputEnded:Connect(function(input, gameProcessed)
+    if input.UserInputType == Enum.UserInputType.MouseButton2 then
+        IsHoldingRMB = false
+    end
 end)
+
+-- Botão Sistema (Liga/Desliga Tudo)
+toggleBtn.MouseButton1Click:Connect(function()
+    Enabled = not Enabled
+    toggleBtn.Text = Enabled and "Sistema: ON (Use RMB para mirar)" or "Sistema: OFF"
+    toggleBtn.BackgroundColor3 = Enabled and Color3.fromRGB(0, 100, 0) or Color3.fromRGB(35, 35, 45)
+    toggleStroke.Color = Enabled and Color3.fromRGB(0, 180, 0) or Color3.fromRGB(70, 70, 85)
+    
+    toggleBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+    task.wait(0.1)
+    toggleBtn.BackgroundColor3 = Enabled and Color3.fromRGB(0, 100, 0) or Color3.fromRGB(35, 35, 45)
+end)
+
+-- Botão Team Check
 teamBtn.MouseButton1Click:Connect(function()
-	TeamCheck=not TeamCheck
-	teamBtn.Text="Team Check"..(TeamCheck and ": ON" or ": OFF")
-	teamBtn.BackgroundColor3=TeamCheck and Color3.fromRGB(0,80,0)or Color3.fromRGB(35,35,45)
-	teamSt.Color=TeamCheck and Color3.fromRGB(0,180,0)or Color3.fromRGB(70,70,85)
-	teamBtn.BackgroundColor3=Color3.fromRGB(45,45,55)
-	task.wait(0.1)
-	teamBtn.BackgroundColor3=TeamCheck and Color3.fromRGB(0,80,0)or Color3.fromRGB(35,35,45)
+    TeamCheck = not TeamCheck
+    teamBtn.Text = "Team Check" .. (TeamCheck and ": ON" or ": OFF")
+    teamBtn.BackgroundColor3 = TeamCheck and Color3.fromRGB(0, 80, 0) or Color3.fromRGB(35, 35, 45)
+    teamStroke.Color = TeamCheck and Color3.fromRGB(0, 180, 0) or Color3.fromRGB(70, 70, 85)
+    
+    teamBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+    task.wait(0.1)
+    teamBtn.BackgroundColor3 = TeamCheck and Color3.fromRGB(0, 80, 0) or Color3.fromRGB(35, 35, 45)
 end)
+
+-- Botão ESP Branco
 espBtn.MouseButton1Click:Connect(function()
-	ESP=not ESP
-	espBtn.Text="ESP Branco"..(ESP and ": ON" or ": OFF")
-	espBtn.BackgroundColor3=ESP and Color3.fromRGB(0,80,0)or Color3.fromRGB(35,35,45)
-	espSt.Color=ESP and Color3.fromRGB(0,180,0)or Color3.fromRGB(70,70,85)
-	if ESP then
-		allESP(true)
-	else
-		allESP(false)
-		if ESPRGB then
-			ESPRGB=false
-			rgbBtn.Text="ESP RGB: OFF"
-			rgbBtn.BackgroundColor3=Color3.fromRGB(35,35,45)
-			rgbSt.Color=Color3.fromRGB(70,70,85)
-		end
-	end
-	espBtn.BackgroundColor3=Color3.fromRGB(45,45,55)
-	task.wait(0.1)
-	espBtn.BackgroundColor3=ESP and Color3.fromRGB(0,80,0)or Color3.fromRGB(35,35,45)
+    ESPEnabled = not ESPEnabled
+    espBtn.Text = "ESP Branco" .. (ESPEnabled and ": ON" or ": OFF")
+    espBtn.BackgroundColor3 = ESPEnabled and Color3.fromRGB(0, 80, 0) or Color3.fromRGB(35, 35, 45)
+    espStroke.Color = ESPEnabled and Color3.fromRGB(0, 180, 0) or Color3.fromRGB(70, 70, 85)
+    
+    if ESPEnabled then
+        EnableAllESP()
+    else
+        DisableAllESP()
+        if ESPRGBEnabled then
+            ESPRGBEnabled = false
+            rgbBtn.Text = "ESP RGB: OFF"
+            rgbBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+            rgbStroke.Color = Color3.fromRGB(70, 70, 85)
+        end
+    end
+    
+    espBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+    task.wait(0.1)
+    espBtn.BackgroundColor3 = ESPEnabled and Color3.fromRGB(0, 80, 0) or Color3.fromRGB(35, 35, 45)
 end)
+
+-- Botão ESP RGB
 rgbBtn.MouseButton1Click:Connect(function()
-	ESPRGB=not ESPRGB
-	rgbBtn.Text="ESP RGB"..(ESPRGB and ": ON" or ": OFF")
-	rgbBtn.BackgroundColor3=ESPRGB and Color3.fromRGB(100,0,100)or Color3.fromRGB(35,35,45)
-	rgbSt.Color=ESPRGB and Color3.fromRGB(255,0,255)or Color3.fromRGB(70,70,85)
-	if ESPRGB and not ESP then
-		ESP=true
-		espBtn.Text="ESP Branco: ON"
-		espBtn.BackgroundColor3=Color3.fromRGB(0,80,0)
-		espSt.Color=Color3.fromRGB(0,180,0)
-		allESP(true)
-	end
-	if ESP then updESP()end
-	rgbBtn.BackgroundColor3=Color3.fromRGB(45,45,55)
-	task.wait(0.1)
-	rgbBtn.BackgroundColor3=ESPRGB and Color3.fromRGB(100,0,100)or Color3.fromRGB(35,35,45)
+    ESPRGBEnabled = not ESPRGBEnabled
+    rgbBtn.Text = "ESP RGB" .. (ESPRGBEnabled and ": ON" or ": OFF")
+    rgbBtn.BackgroundColor3 = ESPRGBEnabled and Color3.fromRGB(100, 0, 100) or Color3.fromRGB(35, 35, 45)
+    rgbStroke.Color = ESPRGBEnabled and Color3.fromRGB(255, 0, 255) or Color3.fromRGB(70, 70, 85)
+    
+    if ESPRGBEnabled and not ESPEnabled then
+        ESPEnabled = true
+        espBtn.Text = "ESP Branco: ON"
+        espBtn.BackgroundColor3 = Color3.fromRGB(0, 80, 0)
+        espStroke.Color = Color3.fromRGB(0, 180, 0)
+        EnableAllESP()
+    end
+    
+    if ESPEnabled then
+        UpdateESPColors()
+    end
+    
+    rgbBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+    task.wait(0.1)
+    rgbBtn.BackgroundColor3 = ESPRGBEnabled and Color3.fromRGB(100, 0, 100) or Color3.fromRGB(35, 35, 45)
 end)
-fovInp.FocusLost:Connect(function()
-	local n=tonumber(fovInp.Text)
-	if n and n>20 and n<2000 then
-		FOV=n
-		fov.Size=UDim2.new(0,FOV*2,0,FOV*2)
-	else fovInp.Text=tostring(FOV)end
+
+-- Atualizar FOV
+fovInput.FocusLost:Connect(function()
+    local newValue = tonumber(fovInput.Text)
+    if newValue and newValue > 20 and newValue < 2000 then
+        FOVRadius = newValue
+        fovCircle.Size = UDim2.new(0, FOVRadius * 2, 0, FOVRadius * 2)
+    else
+        fovInput.Text = tostring(FOVRadius)
+    end
 end)
-distInp.FocusLost:Connect(function()
-	local n=tonumber(distInp.Text)
-	if n and n>50 and n<100000 then
-		MaxDist=n
-	else distInp.Text=tostring(MaxDist)end
+
+-- Atualizar Distância
+distInput.FocusLost:Connect(function()
+    local newValue = tonumber(distInput.Text)
+    if newValue and newValue > 50 and newValue < 100000 then
+        MaxDistance = newValue
+    else
+        distInput.Text = tostring(MaxDistance)
+    end
 end)
-local inf=Instance.new("TextLabel",scr)
-inf.Size=UDim2.new(1,0,0,20)
-inf.Position=UDim2.new(0,0,0,5)
-inf.BackgroundTransparency=1
-inf.Text="Pressione F1 para mostrar/esconder o painel"
-inf.TextColor3=Color3.fromRGB(150,150,150)
-inf.Font=Enum.Font.Gotham
-inf.TextSize=11
-inf.Visible=false
+
+-- Texto Informativo F1
+local infoText = Instance.new("TextLabel")
+infoText.Size = UDim2.new(1, 0, 0, 20)
+infoText.Position = UDim2.new(0, 0, 0, 5)
+infoText.BackgroundTransparency = 1
+infoText.Text = "Pressione F1 para mostrar/esconder o painel"
+infoText.TextColor3 = Color3.fromRGB(150, 150, 150)
+infoText.Font = Enum.Font.Gotham
+infoText.TextSize = 11
+infoText.Visible = false
+infoText.Parent = screenGui
+
 task.spawn(function()
-	inf.Visible=true
-	task.wait(5)
-	inf.Visible=false
+    infoText.Visible = true
+    task.wait(5)
+    infoText.Visible = false
 end)
-RIS.RenderStepped:Connect(function(dt)
-	hue=(hue+spd*dt)%1
-	fovSt.Color=Color3.fromHSV(hue,1,1)
-	if ESPRGB then
-		espHue=(espHue+spd*dt*0.8)%1
-		updESP()
-	end
-	if not Cam then Cam=workspace.CurrentCamera end
-	if not Enabled then fovSt.Transparency=0.7 return end
-	if HoldToSnap and not rmb then fovSt.Transparency=0.7 return end
-	local tg=getTarget()
-	if tg then
-		aim(tg,HoldToSnap and rmb)
-		fovSt.Transparency=0.3
-	else
-		fovSt.Transparency=0.7
-	end
+
+-- Loop Principal - CORREÇÃO CRÍTICA AQUI
+RunService.RenderStepped:Connect(function(deltaTime)
+    -- Atualizar cores RGB
+    hue = (hue + rgbSpeed * deltaTime) % 1
+    circleStroke.Color = Color3.fromHSV(hue, 1, 1)
+    
+    if ESPRGBEnabled then
+        espHue = (espHue + rgbSpeed * deltaTime * 0.8) % 1
+        UpdateESPColors()
+    end
+    
+    if not Cam then Cam = workspace.CurrentCamera end
+    
+    -- Sistema desligado? Para tudo
+    if not Enabled then
+        circleStroke.Transparency = 0.7
+        return
+    end
+    
+    -- Sistema ligado mas não está segurando RMB? Mostra FOV mas não mira
+    if not IsHoldingRMB then
+        circleStroke.Transparency = 0.5  -- FOV visível mas transparente
+        return
+    end
+    
+    -- Sistema ligado E segurando RMB? Agora sim mira!
+    local target = GetClosestTarget()
+    if target then
+        AimAt(target, true)  -- Instantâneo quando segura RMB
+        circleStroke.Transparency = 0.2  -- FOV bem visível
+    else
+        circleStroke.Transparency = 0.5  -- FOV visível mas sem alvo
+    end
 end)
+
+-- Inicializar ESP
 task.wait(1)
-allESP(true)
+EnableAllESP()
+
+print("✅ Uriel Xit Aimbot carregado!")
+print("📌 Como usar:")
+print("   1. Ligue o 'Sistema'")
+print("   2. Segure Botão DIREITO do mouse para mirar")
+print("   3. Solte o botão para parar de mirar")
+print("   4. F1 para mostrar/esconder painel")
